@@ -4,7 +4,7 @@ using Toybox.System;
 import Toybox.Lang;
 
 class Dep extends WatchUi.BehaviorDelegate {
-  private const RESULTS as Array = [2, 3, 5, 10, 15, 20, 30, 40];
+  private const RESULTS as Array = [2, 3, 5, 10, 15, 20, 30, 40, 60, 80, 100];
   private const HEADER as Dictionary = $.Tools.getRequestGet();
   private var _pageManager as $.PageManager;
   private var _notify as (Method(text as Array<String> or String));
@@ -63,6 +63,24 @@ class Dep extends WatchUi.BehaviorDelegate {
     // System.println(_url);
     // System.println(_params);
     Communications.makeWebRequest(_url, _params, HEADER, method(:onReceive));
+  }
+
+  // Default number of departures (index into RESULTS) from the RAM free right now:
+  // budget = totalMemory - usedMemory, cost(n) = 2000*n + 200*n*n bytes
+  // (~1 KB raw JSON per departure; the JSON->dict conversion adds
+  // quadratic overhead, hence the n*n term). On -402 the retry walks
+  // down one RESULTS step (prepareRequestAgainAfterFailure).
+  private function defaultLimResultsIndex() as Number {
+    var stats = System.getSystemStats();
+    var budget = stats.totalMemory - stats.usedMemory;
+    var idx = 0;
+    for (var i = 0; i < RESULTS.size(); i++) {
+      var n = RESULTS[i];
+      if (1000 * n + 300 * n * n <= budget) {
+        idx = i; // RESULTS is ascending, keep the largest fitting index
+      }
+    }
+    return idx;
   }
 
   private function prepareRequestAgainAfterFailure(code as Number) as Boolean {
@@ -124,7 +142,7 @@ class Dep extends WatchUi.BehaviorDelegate {
 
     var idx = $.stationsManager.getLimResults();
     if (idx == null || idx < 0) {
-      idx = System.getSystemStats().totalMemory < 132000 ? 5 : 7;
+      idx = defaultLimResultsIndex();
       $.stationsManager.setLimResults(idx);
     }
 
@@ -221,7 +239,7 @@ class Dep extends WatchUi.BehaviorDelegate {
                   // clean destination
                   destination = $.Tools.removePrefix(destination, line + " ");
                   destination = $.Tools.basicCleanse(destination);
-                  destination = $.Tools.shorten(destination, 15);
+                  destination = $.Tools.shorten(destination, 20);
                   var r =
                     time +
                     " " +

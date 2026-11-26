@@ -1,7 +1,6 @@
 import Toybox.Lang;
 
 class PageManager {
-
   private var _page as Number;
   private var _max as Number;
 
@@ -14,7 +13,7 @@ class PageManager {
     _page = 1;
   }
 
-  function setMax(max as Number){
+  function setMax(max as Number) {
     _max = max;
   }
 
@@ -37,6 +36,6 @@ class PageManager {
   }
 
   function getCurrent() as Number {
-    return (_page < _max) ? _page : _max;
+    return _page < _max ? _page : _max;
   }
 }

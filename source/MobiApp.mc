@@ -15,17 +15,19 @@ class MobiApp extends Application.AppBase {
     }
   }
 
-  function getInitialView() as [WatchUi.Views] or
-    [WatchUi.Views, WatchUi.InputDelegates] {
-    $.Position.checkAndDeleteData(true);
+  function getInitialView() as
+    [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates]
+  {
     $.stationsManager = new $.StationsManager();
     return [new $.MenuView(), new $.Menu()];
   }
 
   (:glance)
-  function getGlanceView() as [WatchUi.GlanceView] or
-    [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or
-    Null {
+  function getGlanceView() as
+    [WatchUi.GlanceView] or
+      [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or
+      Null
+  {
     return [new MobiGlanceView()];
   }
 

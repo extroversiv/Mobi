@@ -1,6 +1,7 @@
 <resources>
     <strings>
         <string id="AppName">Mobi</string>
+        <string id="speed">Text speed (0=off)</string>
         <string id="f1">#1</string>
         <string id="f2">#2</string>
         <string id="f3">#3</string>
@@ -14,6 +15,7 @@
     </strings>
 
     <properties>
+        <property id="scrollSpeed" type="Number">3</property>
         <property id="fav1" type="String">Preset Station</property>
         <property id="fav2" type="String">change me</property>
         <property id="fav3" type="String">in settings</property>
@@ -27,6 +29,9 @@
     </properties>
 
     <settings>
+        <setting propertyKey="@Properties.scrollSpeed" title="@Strings.speed">
+            <settingConfig type="numeric" min="0" max="10" required="true"/>
+        </setting>
         <setting propertyKey="@Properties.fav1" title="@Strings.f1">
             <settingConfig type="alphaNumeric" maxLength="30" required="true"/>
         </setting>

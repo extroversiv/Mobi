@@ -8,11 +8,13 @@ class DepView extends $.BaseView {
   private var _pageManager as $.PageManager;
   private var _dep as Array<String> = [""];
   private var _timer = new Timer.Timer();
+  private var _scroll = new $.ScrollText();
   private var _marginLR = 0;
   private var _marginTop = 0;
   private var _marginBottom = 0;
-  private var _maxChar = 0;
   private var _maxLines = 0;
+  private var _xSep = 0;
+  private var _x0 = 0;
   private var _station as String;
 
   function initialize() {
@@ -25,8 +27,13 @@ class DepView extends $.BaseView {
     return _pageManager;
   }
 
+  function onShow() as Void {
+    _scroll.update(-1); // force scroll restart
+  }
+
   function onHide() as Void {
     _timer.stop();
+    _scroll.update(-1); // stop scroll
   }
 
   function onLayout(dc as Graphics.Dc) {
@@ -45,17 +52,17 @@ class DepView extends $.BaseView {
     }
     // marginBottom needs to accomodate the clock with a tiny extra space
     _marginBottom = _heightXTiny + 2;
-    // calculate mac characters and lines to fit within the margins
-    _maxChar = Math.ceil(
-      (_width - 2.0 * _marginLR) /
-        (dc.getTextWidthInPixels("Abc12:|", Graphics.FONT_XTINY) / 7.0)
-    ).toNumber();
+    // calculate max lines to fit within the margins
     _maxLines = Math.floor(
       (_height - _marginTop - _marginBottom) / _heightXTiny
     ).toNumber();
     if (_maxLines < 1) {
       _maxLines = 1;
     }
+    // fixed columns so times right-align and bars align; row "HH:MM <sep> line -> dest"
+    // (" |" and " ¦" assumed same width)
+    _xSep = _marginLR + dc.getTextWidthInPixels("00:00", Graphics.FONT_XTINY);
+    _x0 = _xSep + dc.getTextWidthInPixels(" | ", Graphics.FONT_XTINY);
   }
 
   function clockUpdate() as Void {
@@ -74,20 +81,8 @@ class DepView extends $.BaseView {
     var maxPage = Math.ceil(_dep.size().toFloat() / _maxLines).toNumber();
     _pageManager.setMax(maxPage);
     var page = _pageManager.getCurrent();
-    var text = "";
-    var startLine = (page - 1) * _maxLines;
-    if (_dep.size() > startLine) {
-      var endLine = _dep.size();
-      if (endLine > page * _maxLines) {
-        endLine = page * _maxLines;
-      }
-      if (endLine > startLine) {
-        text = _dep[startLine].substring(0, _maxChar + 1);
-      }
-      for (var i = startLine + 1; i < endLine; i++) {
-        text += "\n" + _dep[i].substring(0, _maxChar + 1);
-      }
-    }
+
+    _scroll.update(page); // restart scroll on page change
 
     // station name
     dc.drawText(
@@ -98,14 +93,89 @@ class DepView extends $.BaseView {
       Graphics.TEXT_JUSTIFY_CENTER
     );
 
-    // departures table
-    dc.drawText(
-      _marginLR,
-      _marginTop,
-      Graphics.FONT_XTINY,
-      text,
-      Graphics.TEXT_JUSTIFY_LEFT
-    );
+    // time/separator/line in fixed columns at the left, only the headsign after " -> " scrolls if too wide
+    var y = _marginTop;
+    var startLine = (page - 1) * _maxLines;
+    var endLine = _dep.size();
+    if (endLine > page * _maxLines) {
+      endLine = page * _maxLines;
+    }
+    for (var i = startLine; i < endLine; i++) {
+      var row = _dep[i];
+      if (row.length() > 8) {
+        // scroll only the headsign after " -> "; time and line stay fixed
+        var line = row.substring(8, row.length());
+        var arrow = line.find(" -> ");
+        var headsign = "";
+        if (arrow != null) {
+          headsign = line.substring(arrow + 4, line.length());
+          line = line.substring(0, arrow + 4); // "line -> "
+        }
+        var xHead = _x0 + dc.getTextWidthInPixels(line, Graphics.FONT_XTINY);
+        var xScroll = xHead;
+        var scrollText = headsign;
+        if (xHead > _width * 0.7) {
+          // scroll from the line number already, so starting after the time separator
+          xScroll = _x0;
+          scrollText = line + headsign;
+        }
+        // maxWidth up to the screen edge: scroll only when the text really hits the edge
+        var scrolled =
+          scrollText.length() > 0 &&
+          _scroll.draw(
+            dc,
+            xScroll,
+            y,
+            Graphics.FONT_XTINY,
+            scrollText,
+            _width - xScroll,
+            Graphics.TEXT_JUSTIFY_LEFT
+          );
+        if (scrolled) {
+          // the scrolled text may cover the fixed columns: clear them first
+          dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+          dc.fillRectangle(
+            0,
+            y,
+            xScroll,
+            dc.getFontHeight(Graphics.FONT_XTINY) + 3
+          );
+          dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        }
+        dc.drawText(
+          _xSep,
+          y,
+          Graphics.FONT_XTINY,
+          row.substring(0, 5),
+          Graphics.TEXT_JUSTIFY_RIGHT
+        ); // time
+        dc.drawText(
+          _xSep,
+          y,
+          Graphics.FONT_XTINY,
+          row.substring(5, 7),
+          Graphics.TEXT_JUSTIFY_LEFT
+        ); // " <sep>"
+        if (xScroll == xHead) {
+          dc.drawText(
+            _x0,
+            y,
+            Graphics.FONT_XTINY,
+            line,
+            Graphics.TEXT_JUSTIFY_LEFT
+          ); // "line -> " fixed (headsign scrolled)
+        }
+      } else {
+        dc.drawText(
+          _marginLR,
+          y,
+          Graphics.FONT_XTINY,
+          row,
+          Graphics.TEXT_JUSTIFY_LEFT
+        );
+      }
+      y += _heightXTiny;
+    }
 
     // draw page indicator
     if (maxPage > 1) {
@@ -140,6 +210,7 @@ class DepView extends $.BaseView {
   function showDepartures(result as Array<String>) as Void {
     _showCenterText = false;
     _dep = result;
+    _scroll.update(-1); // force scroll restart
     WatchUi.requestUpdate();
   }
 }

@@ -1,7 +1,6 @@
 import Toybox.Graphics;
 import Toybox.WatchUi;
 
-
 (:glance)
 class MobiGlanceView extends WatchUi.GlanceView {
   function initialize() {
@@ -10,7 +9,7 @@ class MobiGlanceView extends WatchUi.GlanceView {
 
   function onUpdate(dc as Graphics.Dc) as Void {
     dc.clear();
-    dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+    dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
     dc.drawText(
       0,
       dc.getHeight() / 2 - Graphics.getFontHeight(Graphics.FONT_GLANCE) - 3,

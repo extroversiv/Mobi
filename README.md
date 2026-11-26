@@ -12,6 +12,9 @@ in your region.
 - Filters by transport mode (rail, bus, tram, etc.) via a short prefix syntax
 - Real-time vs scheduled departure indicator (`|` vs `¦`)
 - Compact paginated departure list with on-screen clock
+- Marquee scrolling for any text wider than the screen (menu entries, stop
+  candidates, departure headsigns): scrolls right then left once (triangle
+  wave) and comes to rest at its original position
 - Glance view (where supported)
 - Cached station IDs so repeated lookups don't re-geocode
 - No separate phone companion app is required, favorite stops are configured in the Garmin Connect IQ app
@@ -24,7 +27,9 @@ all Garmin devices with API level `>=3.0.0`
 ## Configuration
 
 Open the app's settings in the Garmin Connect mobile app or Connect IQ Store
-and fill in `#1` … `#10` with station names.
+and fill in `#1` … `#10` with station names. The "Scroll speed" setting sets
+the marquee speed in chars/s for too-wide text; set it to `0` to turn
+scrolling off.
 
 ### Station name syntax
 
@@ -73,7 +78,7 @@ of the station name, not a filter.
 
 The first menu entry `@` triggers a location one-shot to find nearby stops; the
 result is cached for ~4 minutes (`Position.checkAndDeleteData`) to avoid
-re-acquiring a fix on every press.
+re-acquiring a fix on every press, not persisted across app restarts.
 
 ## Architecture
 
@@ -94,11 +99,14 @@ StopView / Stop         Geocode lookup maps a name to one or more stop IDs.
 Position (extends Stop) Location-based "stops near me" variant of Stop.
 StationsSelector        Helper that holds the list of resolved stops and
                         the user's pick within it.
-DepView / Dep           Departures view + request with optional mode filter, 
+DepView / Dep           Departures view + request with optional mode filter,
                         formats results.
 PageManager             Pagination state for DepView.
 BaseView                Shared view base: layout sizes, centered-text
                         "loading"/"error" overlay.
+ScrollText              Marquee scroller for too-wide text (lazy Timer,
+                        scrolls right then left once and rests at the original
+                        position; speed/margin from the average char width).
 Tools                   Pure helpers (string, time, request headers).
 MobiGlanceView          Glance-tile rendering.
 ```
@@ -133,12 +141,13 @@ Stored in `Application.Storage`:
 | Key              | Owner             | Purpose                                              |
 |------------------|-------------------|------------------------------------------------------|
 | `stationsCache`  | `StationsManager` | Per-favorite `[name, id, products, nameCleaned, n]` |
-| `lastPosition`   | `Position`        | Last coords `[lat, lon]`                        |
-| `lastTime`       | `Position`        | Epoch seconds of last position fix                  |
-| `lastData`       | `Position`        | Last "nearby stops" result                          |
 
-Cache is invalidated when settings change (`MobiApp.onSettingsChanged` →
-`StationsManager.clearCache`) and the position cache expires after ~240 s.
+The last position fix and its "nearby stops" result are kept in RAM only
+(`StationsManager._lastPos`, `[epoch, stops]`, 240 s TTL), so they reset on
+every app start and cost no flash writes.
+
+The stations cache is invalidated when settings change
+(`MobiApp.onSettingsChanged` → `StationsManager.clearCache`).
 
 ## Building
 
@@ -209,6 +218,7 @@ source/
   Dep.mc / DepView.mc      Departures request + view
   PageManager.mc           Pagination state
   BaseView.mc              Shared view base
+  ScrollText.mc            Marquee scroller for too-wide text
   MobiGlanceView.mc        Glance tile
   Tools.mc                 Helpers (string, time, headers)
   Tests.mc                 Unit tests ((:test) annotated)

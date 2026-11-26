@@ -6,6 +6,7 @@ class StationsManager {
   private var _stations as Array<Array>;
   private var _stationsList as Array<String>;
   private var _element = 0;
+  private var _lastPos as Array? = null;
 
   const STATIONSCACHE = "stationsCache" as String;
 
@@ -123,6 +124,14 @@ class StationsManager {
     return _element;
   }
 
+  function getLastPos() as Array? {
+    return _lastPos;
+  }
+
+  function setLastPos(entry as Array?) as Void {
+    _lastPos = entry;
+  }
+
   function getStationsList() as Array<String> {
     _stationsList = [];
     for (var i = 0; i < _stations.size(); i++) {
@@ -188,7 +197,7 @@ class StationsManager {
     }
   }
 
-  function resetStationTempValues(){
+  function resetStationTempValues() {
     _stations[_element][1] = null;
     _stations[_element][4] = null;
   }

@@ -5,7 +5,6 @@ import Toybox.Lang;
 class Menu extends WatchUi.BehaviorDelegate {
   function initialize() {
     BehaviorDelegate.initialize();
-    $.Position.checkAndDeleteData(false);
   }
 
   function onMenu() as Boolean {

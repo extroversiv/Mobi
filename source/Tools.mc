@@ -125,7 +125,6 @@ class Tools {
     element = replaceEnd(element, " Bahnhof", " Bf.");
     element = replaceEnd(element, " Station", " St.");
     element = replaceEnd(element, " Centralstation", " C.");
-    element = replaceEnd(element, " Centralst", " C.");
     element = replaceEnd(element, " Centraal", " C.");
     element = replaceEnd(element, " Central", " C.");
     element = replaceEnd(element, " Street", " St.");
@@ -195,4 +194,5 @@ class Tools {
       return "Internet available?";
     }
   }
+
 }

@@ -134,7 +134,7 @@ class Stop extends WatchUi.BehaviorDelegate {
         var pos = conditions.observationLocationPosition;
         if (pos != null) {
           pos = pos.toDegrees();
-          if (pos != null && pos[0].abs() <= 90 && pos[1].abs() <= 180) {
+          if (pos[0].abs() <= 90 && pos[1].abs() <= 180) {
             _params.put("placeBias", 5);
             setCoords(pos);
           }
@@ -144,18 +144,15 @@ class Stop extends WatchUi.BehaviorDelegate {
   }
 
   protected function parseData(data as Dictionary or Array) as Array {
-    var a = [];
-    var b = extractData(data);
-    for (var i = 0; i < b.size(); i++) {
-      var c = b[i];
-      if (c instanceof Array) {
-        a.add([c[0] + ": " + c[1], c[2]]);
-      }
-    }
-    return a;
+    return extractData(data, true);
   }
 
-  protected function extractData(data as Dictionary or Array) as Array {
+  // builds [label, id] pairs in one pass (no intermediate triples);
+  // withPrefix prepends the area prefix to the label
+  protected function extractData(
+    data as Dictionary or Array,
+    withPrefix as Boolean
+  ) as Array {
     var a = [];
     if (data instanceof Array) {
       for (var i = 0; i < data.size(); i++) {
@@ -180,18 +177,22 @@ class Stop extends WatchUi.BehaviorDelegate {
             if (!name.equals(prefix)) {
               var tmp = $.Tools.replace(name, "(" + prefix + ")", "");
               tmp = $.Tools.removePrefix(tmp, prefix);
-              if (tmp.length() > 5){
+              if (tmp.length() > 5) {
                 name = tmp;
               }
             }
             name = $.Tools.basicCleanse(name);
-            name = $.Tools.shorten(name, 15);
-            // clean prefix
-            prefix = $.Tools.replace(prefix, ",", "");
-            if (prefix.length() > 10) {
-              prefix = prefix.substring(0, 9) + "~";
+            name = $.Tools.shorten(name, 20);
+            // stops with an empty name (e.g. realtime parents) are skipped,
+            // they would show as an empty entry in the stop menu
+            if (name.length() > 0) {
+              // clean prefix
+              prefix = $.Tools.replace(prefix, ",", "");
+              if (prefix.length() > 15) {
+                prefix = prefix.substring(0, 14) + "~";
+              }
+              a.add([withPrefix ? prefix + ": " + name : name, s["id"]]);
             }
-            a.add([prefix, name, s["id"]]);
           }
         }
       }
